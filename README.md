@@ -1,22 +1,31 @@
 # D&D Character Registry
 
-A learning project for building a TypeScript web application with an Express API, PostgreSQL database, and React frontend. The current backend can create, list, retrieve, and delete characters. The frontend provides a form and character list that use those API routes.
+A learning project for a TypeScript web application with a React frontend, an Express API, and a local PostgreSQL database. The app can create, list, view, update, and delete characters, including their six ability scores.
 
 ## Project structure
 
 ```text
 .
-├── migrations/                 # PostgreSQL schema migrations
+├── client/                     # React + TypeScript frontend (Vite)
+│   └── src/
+│       ├── features/characters/ # Shared character types and create/edit form
+│       ├── pages/               # Landing, create, list, detail, and edit pages
+│       ├── App.tsx              # Frontend routes
+│       ├── App.css              # Shared responsive styles
+│       └── main.tsx             # React Router setup
+├── migrations/                  # Versioned PostgreSQL schema changes
 ├── src/
 │   ├── db/
-│   │   └── pool.ts             # Shared PostgreSQL connection pool
-│   ├── routes/
-│   │   └── characters.ts       # Character API endpoints
-│   ├── types/
-│   │   └── character.ts        # Character and create-request types
-│   ├── db-check.ts             # Standalone database connection/query exercise
-│   └── server.ts               # Express app setup
-└── client/                     # React + TypeScript app built with Vite
+│   │   └── pool.ts              # Shared PostgreSQL connection pool
+│   ├── mappers/
+│   │   └── character.ts         # Database row to API response mapping
+│   ├── routes/                  # One Express router per endpoint
+│   ├── schemas/
+│   │   └── character.ts         # Zod validation schemas and inferred types
+│   ├── db-check.ts              # Direct database INSERT/SELECT example
+│   └── server.ts                # Express setup and route mounting
+├── .env                         # Local database connection string (not committed)
+└── README.md
 ```
 
 ## Requirements
@@ -27,40 +36,48 @@ A learning project for building a TypeScript web application with an Express API
 
 ## Database setup
 
-Create a local PostgreSQL database:
+Create a local PostgreSQL database if you have not already:
 
 ```bash
 createdb dnd_characters
 ```
 
-Create a `.env` file in the project root and set the connection string for your local PostgreSQL user:
+Create a `.env` file in the project root with your local PostgreSQL connection string:
 
 ```env
 DATABASE_URL=postgresql://YOUR_USERNAME:YOUR_PASSWORD@localhost:5432/dnd_characters
 ```
 
-If your local PostgreSQL setup does not require a password, omit `:YOUR_PASSWORD` from the connection string. Keep `.env` private; do not commit real credentials.
+If your local PostgreSQL setup does not use a password, omit `:YOUR_PASSWORD`. Keep `.env` private and do not commit real credentials.
 
-Apply migrations from the project root:
+Install the backend dependencies and apply the migrations from the project root:
 
 ```bash
 npm install
 npm run migrate:up
 ```
 
-The initial migration creates the `characters` table with an automatically generated ID, name, species, class, level, and creation timestamp. Use a new migration for future schema changes rather than editing a migration that has already been applied.
+The migrations create the `characters` table, add the six ability score columns, and add identity and progression fields. Ability scores default to `10`; experience points default to `0`. Existing characters receive those defaults when migrations are applied.
 
-`npm run migrate:down` rolls back the latest migration. The current initial migration drops the `characters` table, including its data, so use that command carefully.
+`npm run migrate:down` rolls back the latest applied migration. Rolling back the identity and progression migration removes those fields and their data; rolling back the ability score migration removes the six score columns and their data. Rolling back the initial migration drops the `characters` table and its data.
+
+The optional direct database exercise can be run with:
+
+```bash
+npx tsx src/db-check.ts
+```
+
+It inserts a sample Thorin character and reads it back; each run inserts another row.
 
 ## Run the application
 
-Run the backend from the project root in one terminal:
+Start the backend from the project root in one terminal:
 
 ```bash
 npm run dev
 ```
 
-Run the frontend in another terminal:
+In another terminal, install and start the frontend:
 
 ```bash
 cd client
@@ -68,29 +85,62 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite. Vite proxies `/characters` requests to the Express API at `http://localhost:3000` during development.
+Open the local URL printed by Vite. During development, Vite proxies `/characters` API requests to Express at `http://localhost:3000`.
+
+## Frontend
+
+- `/` is a landing page with two tiles: **Create new character** and **Character list**.
+- `/create-character` opens the character form. Identity and progression fields appear in one column, and the six ability scores appear in the other.
+- `/character-list` shows created characters. Select a character to open its full details; delete asks for confirmation first.
+- `/character/:id` displays the character's identity, progression, and ability scores.
+- `/edit-character/:id` opens the shared character form with the saved values and sends changes through the PATCH endpoint.
+
+The layout adapts to smaller screens, where the form sections and landing tiles stack vertically.
 
 ## API
 
-All character endpoints are mounted under `/characters`.
+All API routes are mounted under `/characters`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/characters` | List all characters |
-| `GET` | `/characters/:id` | Retrieve one character by ID |
+| `GET` | `/characters` | List characters |
+| `GET` | `/characters/:id` | Retrieve a character |
 | `POST` | `/characters` | Create a character |
+| `PATCH` | `/characters/:id` | Update one or more character fields |
 | `DELETE` | `/characters/:id` | Delete a character |
 
-Example create request:
+Create request example:
 
 ```bash
 curl -X POST http://localhost:3000/characters \
   -H "Content-Type: application/json" \
-  -d '{"name":"Thorin","species":"Dwarf","characterClass":"Fighter","level":1}'
+  -d '{"name":"Thorin","species":"Dwarf","characterClass":"Fighter","level":1,"background":"Soldier","experiencePoints":0,"strength":15,"dexterity":10,"constitution":14,"intelligence":10,"wisdom":12,"charisma":8}'
 ```
 
-The create endpoint expects `name`, `species`, `characterClass`, and a positive integer `level`. The API currently returns database fields using snake_case names, such as `character_class` and `created_at`. A successful delete returns HTTP `204` with no response body. Invalid IDs return `400`; a character ID that does not exist returns `404`.
+Update example (only the supplied field changes):
+
+```bash
+curl -X PATCH http://localhost:3000/characters/1 \
+  -H "Content-Type: application/json" \
+  -d '{"strength":16}'
+```
+
+Create and update bodies are validated with Zod. Character names, species, and class must be non-empty strings; level and ability scores must be positive integers. An update must include at least one recognized field. Invalid request data or IDs return `400`; a missing character returns `404`. Successful creation returns `201`, successful deletion returns `204`, and character responses use camelCase keys such as `characterClass` and `createdAt`.
 
 ## Current scope
 
-Character records currently include name, species, class, level, generated ID, and creation time. The frontend supports creating and deleting characters and viewing the character list. The project does not yet include detailed ability scores, character editing, authentication, or a character detail page.
+Character records include name, species, class, level, background, optional subclass, experience points, optional alignment, six ability scores, generated ID, and creation time. The frontend supports creating, listing, viewing, updating, and deleting these records. Authentication, character ownership, combat and resource values, proficiencies, inventory, spells, and other detailed character-sheet data are not implemented yet.
+
+## Planned roadmap: 2024 ruleset
+
+The project will use the revised 2024 D&D 5e character sheet as its target. Build each milestone through the full stack: add a database migration, update the Zod schemas, connect the API, and then update the frontend.
+
+1. **Identity and progression — complete:** Add background, optional subclass, experience points, and alignment to the database, validation schemas, API, and frontend.
+2. **Combat and resources — next:** Add Armor Class, current/maximum/temporary hit points, hit dice and spent dice, death saves, Heroic Inspiration, size, and speed.
+3. **Proficiencies:** Track saving throw and skill proficiencies, armor/weapon/tool training, and languages. Use related records for repeatable selections such as skills and languages.
+4. **Attacks and equipment:** Add weapons and damage cantrips, inventory, coins, treasure, and magic item attunement. Characters can have multiple attacks and inventory items, so these belong in related tables.
+5. **Features and story:** Add class features, species traits, feats, appearance, backstory, personality, and allies or organizations. Use related records for repeatable features and traits.
+6. **Spellcasting:** Add spellcasting ability, spell slots, and known or prepared spells. Keep spell data in related tables so characters without spells do not need empty spell fields.
+7. **Calculated values:** Calculate ability modifiers, proficiency bonus, saving throw and skill totals, passive Perception, and spell bonuses from the character’s scores, level, and proficiencies where possible. Store tracked values such as current hit points and spent hit dice.
+
+Keep one-per-character fields on the character record, and use related tables for collections that can contain multiple entries. Prefer deriving values from source data when the rules determine them, to avoid values drifting out of sync.

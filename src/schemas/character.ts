@@ -15,11 +15,20 @@ export const createCharacterSchema = z
     species: z.string().trim().min(1),
     characterClass: z.string().trim().min(1),
     level: z.number().int().positive(),
+    background: z.string().trim().min(1),
+    subclass: z.string().trim().min(1).nullable().optional(),
+    experiencePoints: z.number().int().nonnegative().default(0),
+    alignment: z.string().trim().min(1).nullable().optional(),
   })
   .extend(abilityScoresSchema.shape);
 
 export const updateCharacterSchema = createCharacterSchema
   .partial()
+  .extend({
+    background: z.string().trim().min(1).nullable().optional(),
+    subclass: z.string().trim().min(1).nullable().optional(),
+    alignment: z.string().trim().min(1).nullable().optional(),
+  })
   .refine((data) => Object.keys(data).length > 0, {
     message: "Provide at least one field to update.",
   });
@@ -38,12 +47,13 @@ export const characterIdSchema = z
     { message: "ID is too large." },
   );
 
-export const characterSchema = z
-  .strictObject({
-    id: characterIdSchema,
-    createdAt: z.iso.datetime(),
-  })
-  .extend(createCharacterSchema.shape);
+export const characterSchema = createCharacterSchema.extend({
+  id: characterIdSchema,
+  createdAt: z.iso.datetime(),
+  background: z.string().nullable(),
+  subclass: z.string().nullable(),
+  alignment: z.string().nullable(),
+});
 
 export type AbilityScores = z.infer<typeof abilityScoresSchema>;
 export type CreateCharacterInput = z.infer<typeof createCharacterSchema>;

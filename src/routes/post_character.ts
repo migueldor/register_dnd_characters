@@ -27,6 +27,10 @@ router.post(
            species,
            character_class,
            level,
+           background,
+           subclass,
+           experience_points,
+           alignment,
            strength,
            dexterity,
            constitution,
@@ -34,13 +38,17 @@ router.post(
            wisdom,
            charisma
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          RETURNING
            id,
            name,
            species,
            character_class AS "characterClass",
            level,
+           background,
+           subclass,
+           experience_points AS "experiencePoints",
+           alignment,
            created_at AS "createdAt",
            strength,
            dexterity,
@@ -53,6 +61,10 @@ router.post(
           body.species,
           body.characterClass,
           body.level,
+          body.background,
+          body.subclass ?? null,
+          body.experiencePoints,
+          body.alignment ?? null,
           body.strength,
           body.dexterity,
           body.constitution,

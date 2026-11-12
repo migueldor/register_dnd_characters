@@ -26,6 +26,10 @@ router.get("/:id", async (req, res) => {
          species,
          character_class AS "characterClass",
          level,
+         background,
+         subclass,
+         experience_points AS "experiencePoints",
+         alignment,
          created_at AS "createdAt",
          strength,
          dexterity,
@@ -35,7 +39,7 @@ router.get("/:id", async (req, res) => {
          charisma
        FROM characters
        WHERE id = $1`,
-      [id],
+      [parsedId.data],
     );
 
     const row = result.rows[0];

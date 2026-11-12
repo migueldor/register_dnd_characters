@@ -47,14 +47,22 @@ router.patch(
            constitution = COALESCE($7, constitution),
            intelligence = COALESCE($8, intelligence),
            wisdom = COALESCE($9, wisdom),
-           charisma = COALESCE($10, charisma)
-         WHERE id = $11
+           charisma = COALESCE($10, charisma),
+           background = CASE WHEN $11 THEN $12::text ELSE background END,
+           subclass = CASE WHEN $13 THEN $14::text ELSE subclass END,
+           experience_points = COALESCE($15, experience_points),
+           alignment = CASE WHEN $16 THEN $17::text ELSE alignment END
+         WHERE id = $18
          RETURNING
            id,
            name,
            species,
            character_class AS "characterClass",
            level,
+           background,
+           subclass,
+           experience_points AS "experiencePoints",
+           alignment,
            created_at AS "createdAt",
            strength,
            dexterity,
@@ -73,6 +81,13 @@ router.patch(
           body.intelligence ?? null,
           body.wisdom ?? null,
           body.charisma ?? null,
+          Object.hasOwn(body, "background"),
+          body.background ?? null,
+          Object.hasOwn(body, "subclass"),
+          body.subclass ?? null,
+          body.experiencePoints ?? null,
+          Object.hasOwn(body, "alignment"),
+          body.alignment ?? null,
           id,
         ],
       );
