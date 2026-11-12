@@ -57,9 +57,9 @@ npm install
 npm run migrate:up
 ```
 
-The migrations create the `characters` table, add the six ability score columns, and add identity and progression fields. Ability scores default to `10`; experience points default to `0`. Existing characters receive those defaults when migrations are applied.
+The migrations create the `characters` table and add ability scores, identity and progression fields, and combat and resource fields. Ability scores default to `10`; experience points, temporary hit points, hit dice spent, and death save counts default to `0`. Shield and Heroic Inspiration default to `false`. Armor Class, current and maximum hit points, Hit Die type, size, and speed may be left unset.
 
-`npm run migrate:down` rolls back the latest applied migration. Rolling back the identity and progression migration removes those fields and their data; rolling back the ability score migration removes the six score columns and their data. Rolling back the initial migration drops the `characters` table and its data.
+`npm run migrate:down` rolls back the latest applied migration. Rolling back the combat and resources migration removes those fields and their data; rolling back the identity and progression migration removes those fields and their data; rolling back the ability score migration removes the six score columns and their data. Rolling back the initial migration drops the `characters` table and its data.
 
 The optional direct database exercise can be run with:
 
@@ -90,9 +90,9 @@ Open the local URL printed by Vite. During development, Vite proxies `/character
 ## Frontend
 
 - `/` is a landing page with two tiles: **Create new character** and **Character list**.
-- `/create-character` opens the character form. Identity and progression fields appear in one column, and the six ability scores appear in the other.
+- `/create-character` opens the character form. Identity and progression fields and ability scores are arranged in two columns, with combat and resource fields in a section below.
 - `/character-list` shows created characters. Select a character to open its full details; delete asks for confirmation first.
-- `/character/:id` displays the character's identity, progression, and ability scores.
+- `/character/:id` displays the character's identity, progression, ability scores, and combat and resource details.
 - `/edit-character/:id` opens the shared character form with the saved values and sends changes through the PATCH endpoint.
 
 The layout adapts to smaller screens, where the form sections and landing tiles stack vertically.
@@ -114,7 +114,7 @@ Create request example:
 ```bash
 curl -X POST http://localhost:3000/characters \
   -H "Content-Type: application/json" \
-  -d '{"name":"Thorin","species":"Dwarf","characterClass":"Fighter","level":1,"background":"Soldier","experiencePoints":0,"strength":15,"dexterity":10,"constitution":14,"intelligence":10,"wisdom":12,"charisma":8}'
+  -d '{"name":"Thorin","species":"Dwarf","characterClass":"Fighter","level":1,"background":"Soldier","experiencePoints":0,"armorClass":16,"shield":true,"currentHitPoints":12,"maximumHitPoints":12,"temporaryHitPoints":0,"hitDieType":"d10","hitDiceSpent":0,"deathSaveSuccesses":0,"deathSaveFailures":0,"heroicInspiration":false,"size":"Medium","speed":30,"strength":15,"dexterity":10,"constitution":14,"intelligence":10,"wisdom":12,"charisma":8}'
 ```
 
 Update example (only the supplied field changes):
@@ -125,19 +125,19 @@ curl -X PATCH http://localhost:3000/characters/1 \
   -d '{"strength":16}'
 ```
 
-Create and update bodies are validated with Zod. Character names, species, and class must be non-empty strings; level and ability scores must be positive integers. An update must include at least one recognized field. Invalid request data or IDs return `400`; a missing character returns `404`. Successful creation returns `201`, successful deletion returns `204`, and character responses use camelCase keys such as `characterClass` and `createdAt`.
+Create and update bodies are validated with Zod. Character names, species, and class must be non-empty strings; level and ability scores must be positive integers. Hit Die type and size use supported values, and death save counts must be between `0` and `3`. An update must include at least one recognized field. Invalid request data, database constraint violations, or IDs return `400`; a missing character returns `404`. Successful creation returns `201`, successful deletion returns `204`, and character responses use camelCase keys such as `characterClass`, `currentHitPoints`, and `createdAt`.
 
 ## Current scope
 
-Character records include name, species, class, level, background, optional subclass, experience points, optional alignment, six ability scores, generated ID, and creation time. The frontend supports creating, listing, viewing, updating, and deleting these records. Authentication, character ownership, combat and resource values, proficiencies, inventory, spells, and other detailed character-sheet data are not implemented yet.
+Character records include name, species, class, level, background, optional subclass, experience points, optional alignment, six ability scores, Armor Class, shield status, current/maximum/temporary hit points, Hit Die type and spent count, death save counters, Heroic Inspiration status, size, speed, generated ID, and creation time. Some combat fields can remain unset. Hit Dice maximum is derived from character level. The frontend supports creating, listing, viewing, updating, and deleting these records. Authentication, character ownership, proficiencies, inventory, spells, and other detailed character-sheet data are not implemented yet.
 
 ## Planned roadmap: 2024 ruleset
 
 The project will use the revised 2024 D&D 5e character sheet as its target. Build each milestone through the full stack: add a database migration, update the Zod schemas, connect the API, and then update the frontend.
 
 1. **Identity and progression — complete:** Add background, optional subclass, experience points, and alignment to the database, validation schemas, API, and frontend.
-2. **Combat and resources — next:** Add Armor Class, current/maximum/temporary hit points, hit dice and spent dice, death saves, Heroic Inspiration, size, and speed.
-3. **Proficiencies:** Track saving throw and skill proficiencies, armor/weapon/tool training, and languages. Use related records for repeatable selections such as skills and languages.
+2. **Combat and resources — complete:** Add Armor Class, shield status, current/maximum/temporary hit points, Hit Die type and spent count, death save counters, Heroic Inspiration, size, and speed to the database, validation schemas, API, and frontend.
+3. **Proficiencies — next:** Track saving throw and skill proficiencies, armor/weapon/tool training, and languages. Use related records for repeatable selections such as skills and languages.
 4. **Attacks and equipment:** Add weapons and damage cantrips, inventory, coins, treasure, and magic item attunement. Characters can have multiple attacks and inventory items, so these belong in related tables.
 5. **Features and story:** Add class features, species traits, feats, appearance, backstory, personality, and allies or organizations. Use related records for repeatable features and traits.
 6. **Spellcasting:** Add spellcasting ability, spell slots, and known or prepared spells. Keep spell data in related tables so characters without spells do not need empty spell fields.

@@ -87,6 +87,29 @@ export default function CharacterDetailsPage() {
             <div><dt>Charisma</dt><dd>{character.charisma}</dd></div>
           </dl>
         </section>
+
+        <section className="panel">
+          <p className="eyebrow">Combat and resources</p>
+          <h2>Combat details</h2>
+          <dl className="detail-list">
+            <div><dt>Armor Class</dt><dd>{character.armorClass ?? "Not set"}</dd></div>
+            <div><dt>Shield in use</dt><dd>{character.shield ? "Yes" : "No"}</dd></div>
+            <div>
+              <dt>Hit Points (current / max)</dt>
+              <dd>
+                {character.currentHitPoints ?? "—"} / {character.maximumHitPoints ?? "—"}
+              </dd>
+            </div>
+            <div><dt>Temporary HP</dt><dd>{character.temporaryHitPoints}</dd></div>
+            <div><dt>Hit Die</dt><dd>{character.hitDieType ?? "Not set"}</dd></div>
+            <div><dt>Hit Dice spent / max</dt><dd>{character.hitDiceSpent} / {character.level}</dd></div>
+            <div><dt>Death save successes</dt><dd>{character.deathSaveSuccesses}</dd></div>
+            <div><dt>Death save failures</dt><dd>{character.deathSaveFailures}</dd></div>
+            <div><dt>Heroic Inspiration</dt><dd>{character.heroicInspiration ? "Available" : "No"}</dd></div>
+            <div><dt>Size</dt><dd>{character.size ?? "Not set"}</dd></div>
+            <div><dt>Speed</dt><dd>{character.speed === null ? "Not set" : `${character.speed} ft.`}</dd></div>
+          </dl>
+        </section>
       </div>
     </main>
   );

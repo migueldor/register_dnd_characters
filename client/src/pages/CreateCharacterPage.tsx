@@ -13,7 +13,10 @@ export default function CreateCharacterPage() {
   const [form, setForm] = useState<CharacterFormValues>(emptyCharacterForm);
   const [error, setError] = useState("");
 
-  function updateFormField(field: keyof CharacterFormValues, value: string) {
+  function updateFormField<Field extends keyof CharacterFormValues>(
+    field: Field,
+    value: CharacterFormValues[Field],
+  ) {
     setForm((current) => ({ ...current, [field]: value }));
   }
 

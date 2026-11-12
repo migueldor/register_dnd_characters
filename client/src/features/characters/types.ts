@@ -7,6 +7,9 @@ export type AbilityScores = {
   charisma: number;
 };
 
+export type HitDieType = "d6" | "d8" | "d10" | "d12";
+export type CharacterSize = "Tiny" | "Small" | "Medium" | "Large" | "Huge" | "Gargantuan";
+
 export type Character = {
   id: string;
   name: string;
@@ -17,6 +20,18 @@ export type Character = {
   subclass: string | null;
   experiencePoints: number;
   alignment: string | null;
+  armorClass: number | null;
+  shield: boolean;
+  currentHitPoints: number | null;
+  maximumHitPoints: number | null;
+  temporaryHitPoints: number;
+  hitDieType: HitDieType | null;
+  hitDiceSpent: number;
+  deathSaveSuccesses: number;
+  deathSaveFailures: number;
+  heroicInspiration: boolean;
+  size: CharacterSize | null;
+  speed: number | null;
   createdAt: string;
 } & AbilityScores;
 
@@ -31,7 +46,29 @@ export type CharacterFormValues = {
   subclass: string;
   experiencePoints: string;
   alignment: string;
+  armorClass: string;
+  shield: boolean;
+  currentHitPoints: string;
+  maximumHitPoints: string;
+  temporaryHitPoints: string;
+  hitDieType: HitDieType | "";
+  hitDiceSpent: string;
+  deathSaveSuccesses: string;
+  deathSaveFailures: string;
+  heroicInspiration: boolean;
+  size: CharacterSize | "";
+  speed: string;
 } & Record<AbilityScoreName, string>;
+
+export const hitDieTypes: HitDieType[] = ["d6", "d8", "d10", "d12"];
+export const characterSizes: CharacterSize[] = [
+  "Tiny",
+  "Small",
+  "Medium",
+  "Large",
+  "Huge",
+  "Gargantuan",
+];
 
 export const abilityScoreFields: {
   name: AbilityScoreName;
@@ -54,6 +91,18 @@ export const emptyCharacterForm: CharacterFormValues = {
   subclass: "",
   experiencePoints: "0",
   alignment: "",
+  armorClass: "",
+  shield: false,
+  currentHitPoints: "",
+  maximumHitPoints: "",
+  temporaryHitPoints: "0",
+  hitDieType: "",
+  hitDiceSpent: "0",
+  deathSaveSuccesses: "0",
+  deathSaveFailures: "0",
+  heroicInspiration: false,
+  size: "",
+  speed: "",
   strength: "10",
   dexterity: "10",
   constitution: "10",
@@ -72,6 +121,20 @@ export function characterToForm(character: Character): CharacterFormValues {
     subclass: character.subclass ?? "",
     experiencePoints: String(character.experiencePoints),
     alignment: character.alignment ?? "",
+    armorClass: character.armorClass === null ? "" : String(character.armorClass),
+    shield: character.shield,
+    currentHitPoints:
+      character.currentHitPoints === null ? "" : String(character.currentHitPoints),
+    maximumHitPoints:
+      character.maximumHitPoints === null ? "" : String(character.maximumHitPoints),
+    temporaryHitPoints: String(character.temporaryHitPoints),
+    hitDieType: character.hitDieType ?? "",
+    hitDiceSpent: String(character.hitDiceSpent),
+    deathSaveSuccesses: String(character.deathSaveSuccesses),
+    deathSaveFailures: String(character.deathSaveFailures),
+    heroicInspiration: character.heroicInspiration,
+    size: character.size ?? "",
+    speed: character.speed === null ? "" : String(character.speed),
     strength: String(character.strength),
     dexterity: String(character.dexterity),
     constitution: String(character.constitution),
@@ -93,6 +156,20 @@ export function characterFormToPayload(
     subclass: form.subclass.trim() || null,
     experiencePoints: Number(form.experiencePoints),
     alignment: form.alignment.trim() || null,
+    armorClass: form.armorClass === "" ? null : Number(form.armorClass),
+    shield: form.shield,
+    currentHitPoints:
+      form.currentHitPoints === "" ? null : Number(form.currentHitPoints),
+    maximumHitPoints:
+      form.maximumHitPoints === "" ? null : Number(form.maximumHitPoints),
+    temporaryHitPoints: Number(form.temporaryHitPoints),
+    hitDieType: form.hitDieType || null,
+    hitDiceSpent: Number(form.hitDiceSpent),
+    deathSaveSuccesses: Number(form.deathSaveSuccesses),
+    deathSaveFailures: Number(form.deathSaveFailures),
+    heroicInspiration: form.heroicInspiration,
+    size: form.size || null,
+    speed: form.speed === "" ? null : Number(form.speed),
     strength: Number(form.strength),
     dexterity: Number(form.dexterity),
     constitution: Number(form.constitution),

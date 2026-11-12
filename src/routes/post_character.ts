@@ -31,6 +31,18 @@ router.post(
            subclass,
            experience_points,
            alignment,
+           armor_class,
+           shield,
+           current_hit_points,
+           maximum_hit_points,
+           temporary_hit_points,
+           hit_die_type,
+           hit_dice_spent,
+           death_save_successes,
+           death_save_failures,
+           heroic_inspiration,
+           size,
+           speed,
            strength,
            dexterity,
            constitution,
@@ -38,7 +50,10 @@ router.post(
            wisdom,
            charisma
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         VALUES (
+           $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+           $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26
+         )
          RETURNING
            id,
            name,
@@ -49,6 +64,18 @@ router.post(
            subclass,
            experience_points AS "experiencePoints",
            alignment,
+           armor_class AS "armorClass",
+           shield,
+           current_hit_points AS "currentHitPoints",
+           maximum_hit_points AS "maximumHitPoints",
+           temporary_hit_points AS "temporaryHitPoints",
+           hit_die_type AS "hitDieType",
+           hit_dice_spent AS "hitDiceSpent",
+           death_save_successes AS "deathSaveSuccesses",
+           death_save_failures AS "deathSaveFailures",
+           heroic_inspiration AS "heroicInspiration",
+           size,
+           speed,
            created_at AS "createdAt",
            strength,
            dexterity,
@@ -65,6 +92,18 @@ router.post(
           body.subclass ?? null,
           body.experiencePoints,
           body.alignment ?? null,
+          body.armorClass ?? null,
+          body.shield,
+          body.currentHitPoints ?? null,
+          body.maximumHitPoints ?? null,
+          body.temporaryHitPoints,
+          body.hitDieType ?? null,
+          body.hitDiceSpent,
+          body.deathSaveSuccesses,
+          body.deathSaveFailures,
+          body.heroicInspiration,
+          body.size ?? null,
+          body.speed ?? null,
           body.strength,
           body.dexterity,
           body.constitution,
@@ -82,6 +121,18 @@ router.post(
 
       res.status(201).json(toCharacter(row));
     } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "23514"
+      ) {
+        res.status(400).json({
+          error: "Character values do not satisfy the database constraints.",
+        });
+        return;
+      }
+
       console.error("Failed to create character:", error);
       res.status(500).json({ error: "Failed to create character" });
     }

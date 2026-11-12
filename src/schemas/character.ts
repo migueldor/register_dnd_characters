@@ -9,7 +9,18 @@ export const abilityScoresSchema = z.strictObject({
   charisma: z.number().int().positive(),
 });
 
-export const createCharacterSchema = z
+const sizeSchema = z.enum([
+  "Tiny",
+  "Small",
+  "Medium",
+  "Large",
+  "Huge",
+  "Gargantuan",
+]);
+
+const hitDieTypeSchema = z.enum(["d6", "d8", "d10", "d12"]);
+
+const characterFieldsSchema = z
   .strictObject({
     name: z.string().trim().min(1),
     species: z.string().trim().min(1),
@@ -19,10 +30,24 @@ export const createCharacterSchema = z
     subclass: z.string().trim().min(1).nullable().optional(),
     experiencePoints: z.number().int().nonnegative().default(0),
     alignment: z.string().trim().min(1).nullable().optional(),
+    armorClass: z.number().int().positive().nullable().optional(),
+    shield: z.boolean().default(false),
+    currentHitPoints: z.number().int().nonnegative().nullable().optional(),
+    maximumHitPoints: z.number().int().positive().nullable().optional(),
+    temporaryHitPoints: z.number().int().nonnegative().default(0),
+    hitDieType: hitDieTypeSchema.nullable().optional(),
+    hitDiceSpent: z.number().int().nonnegative().default(0),
+    deathSaveSuccesses: z.number().int().min(0).max(3).default(0),
+    deathSaveFailures: z.number().int().min(0).max(3).default(0),
+    heroicInspiration: z.boolean().default(false),
+    size: sizeSchema.nullable().optional(),
+    speed: z.number().int().nonnegative().nullable().optional(),
   })
   .extend(abilityScoresSchema.shape);
 
-export const updateCharacterSchema = createCharacterSchema
+export const createCharacterSchema = characterFieldsSchema;
+
+export const updateCharacterSchema = characterFieldsSchema
   .partial()
   .extend({
     background: z.string().trim().min(1).nullable().optional(),
@@ -53,6 +78,18 @@ export const characterSchema = createCharacterSchema.extend({
   background: z.string().nullable(),
   subclass: z.string().nullable(),
   alignment: z.string().nullable(),
+  armorClass: z.number().int().positive().nullable(),
+  shield: z.boolean(),
+  currentHitPoints: z.number().int().nonnegative().nullable(),
+  maximumHitPoints: z.number().int().positive().nullable(),
+  temporaryHitPoints: z.number().int().nonnegative(),
+  hitDieType: hitDieTypeSchema.nullable(),
+  hitDiceSpent: z.number().int().nonnegative(),
+  deathSaveSuccesses: z.number().int().min(0).max(3),
+  deathSaveFailures: z.number().int().min(0).max(3),
+  heroicInspiration: z.boolean(),
+  size: sizeSchema.nullable(),
+  speed: z.number().int().nonnegative().nullable(),
 });
 
 export type AbilityScores = z.infer<typeof abilityScoresSchema>;

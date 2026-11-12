@@ -42,7 +42,10 @@ export default function EditCharacterPage() {
     void loadCharacter();
   }, [id]);
 
-  function updateFormField(field: keyof CharacterFormValues, value: string) {
+  function updateFormField<Field extends keyof CharacterFormValues>(
+    field: Field,
+    value: CharacterFormValues[Field],
+  ) {
     setForm((current) => current ? { ...current, [field]: value } : current);
   }
 

@@ -203,7 +203,8 @@ button:hover {
 
 .form-section > label,
 .form-field-row label,
-.ability-score-grid label {
+.ability-score-grid label,
+.resource-field-grid label {
   display: grid;
   gap: 7px;
   font-size: 0.9rem;
@@ -222,6 +223,17 @@ button:hover {
   border-radius: 8px;
   color: #20251f;
   background: white;
+}
+
+.form-section select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #c9cbbf;
+  border-radius: 8px;
+  color: #20251f;
+  background: white;
+  font: inherit;
 }
 
 .form-section input:focus-visible {
@@ -256,6 +268,31 @@ button:hover {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-top: 22px;
+}
+
+.resource-section {
+  grid-column: 1 / -1;
+}
+
+.resource-field-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.checkbox-field {
+  display: flex !important;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px !important;
+  align-self: end;
+}
+
+.checkbox-field input {
+  width: 18px;
+  min-height: 18px;
+  margin: 0;
+  accent-color: #405b3b;
 }
 
 .form-actions {
@@ -430,6 +467,14 @@ dd {
     grid-template-columns: 1fr;
   }
 
+  .resource-section {
+    grid-column: auto;
+  }
+
+  .resource-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .landing-tile {
     min-height: 230px;
   }
@@ -450,5 +495,11 @@ dd {
 
   .form-actions button {
     width: 100%;
+  }
+}
+
+@media (max-width: 440px) {
+  .resource-field-grid {
+    grid-template-columns: 1fr;
   }
 }
