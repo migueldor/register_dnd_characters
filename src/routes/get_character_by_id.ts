@@ -1,17 +1,20 @@
 import { Router } from "express";
 import { pool } from "../db/pool.js";
 import { toCharacter, type CharacterRow } from "../mappers/character.js";
+import { characterIdSchema } from "../schemas/character.js";
 
 const router = Router();
 
 router.get("/:id", async (req, res) => {
   const { id } = req.params;
 
-  if (
-    !/^[1-9]\d*$/.test(id) ||
-    BigInt(id) > 9_223_372_036_854_775_807n
-  ) {
-    res.status(400).json({ error: "Character ID must be a positive integer." });
+  const parsedId = characterIdSchema.safeParse(id);
+
+  if (!parsedId.success) {
+    res.status(400).json({
+      error: "Invalid character ID.",
+      details: parsedId.error.issues,
+    });
     return;
   }
 

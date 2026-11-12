@@ -1,91 +1,38 @@
 import { Router, type Request } from "express";
 import { pool } from "../db/pool.js";
 import { toCharacter, type CharacterRow } from "../mappers/character.js";
-import type { UpdateCharacterInput } from "../types/character.js";
+import {
+  characterIdSchema,
+  updateCharacterSchema,
+} from "../schemas/character.js";
 
 const router = Router();
 
-function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0;
-}
-
-function isUpdateCharacterInput(value: unknown): value is UpdateCharacterInput {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    return false;
-  }
-
-  const input = value as Record<string, unknown>;
-  const allowedFields = new Set([
-    "name",
-    "species",
-    "characterClass",
-    "level",
-    "strength",
-    "dexterity",
-    "constitution",
-    "intelligence",
-    "wisdom",
-    "charisma",
-  ]);
-  const keys = Object.keys(input);
-
-  if (keys.length === 0 || keys.some((key) => !allowedFields.has(key))) {
-    return false;
-  }
-
-  for (const field of ["name", "species", "characterClass"]) {
-    const fieldValue = input[field];
-    if (
-      fieldValue !== undefined &&
-      (typeof fieldValue !== "string" || fieldValue.trim() === "")
-    ) {
-      return false;
-    }
-  }
-
-  for (const field of [
-    "level",
-    "strength",
-    "dexterity",
-    "constitution",
-    "intelligence",
-    "wisdom",
-    "charisma",
-  ]) {
-    const fieldValue = input[field];
-    if (fieldValue !== undefined && !isPositiveInteger(fieldValue)) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 router.patch(
   "/:id",
-  async (
-    req: Request<Record<string, string>, unknown, UpdateCharacterInput>,
-    res,
-  ) => {
-    const { id } = req.params;
+  async (req: Request<Record<string, string>, unknown, unknown>, res) => {
+    const parsedId = characterIdSchema.safeParse(req.params.id);
 
-    if (
-    typeof id !== "string" ||
-    !/^[1-9]\d*$/.test(id) ||
-    BigInt(id) > 9_223_372_036_854_775_807n
-    ) {
-    res.status(400).json({ error: "Character ID must be a positive integer." });
-    return;
-    }
-
-    const body: unknown = req.body;
-
-    if (!isUpdateCharacterInput(body)) {
+    if (!parsedId.success) {
       res.status(400).json({
-        error: "Provide at least one valid character field to update.",
+        error: "Invalid character ID.",
+        details: parsedId.error.issues,
       });
       return;
     }
+
+    const parsedBody = updateCharacterSchema.safeParse(req.body);
+
+    if (!parsedBody.success) {
+      res.status(400).json({
+        error: "Invalid character update.",
+        details: parsedBody.error.issues,
+      });
+      return;
+    }
+
+    const id = parsedId.data;
+    const body = parsedBody.data;
 
     try {
       const result = await pool.query<CharacterRow>(
@@ -116,9 +63,9 @@ router.patch(
            wisdom,
            charisma`,
         [
-          body.name?.trim() ?? null,
-          body.species?.trim() ?? null,
-          body.characterClass?.trim() ?? null,
+          body.name ?? null,
+          body.species ?? null,
+          body.characterClass ?? null,
           body.level ?? null,
           body.strength ?? null,
           body.dexterity ?? null,

@@ -1,4 +1,4 @@
-import type { Character } from "../types/character.js";
+import type { Character } from "../schemas/character.js";
 
 export type CharacterRow = Omit<Character, "createdAt"> & {
   createdAt: Date;
