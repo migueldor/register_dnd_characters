@@ -3,7 +3,7 @@ services:
     name: dnd-character-registry
     runtime: node
     plan: free
-    buildCommand: npm ci && npm ci --prefix client && npm run build --prefix client
+    buildCommand: npm ci --include=dev && npm ci --prefix client --include=dev && npm run build --prefix client
     startCommand: npm run migrate:up && npm start
     healthCheckPath: /healthz
     envVars:
