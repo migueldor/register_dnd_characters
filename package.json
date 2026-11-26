@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "start": "node --import tsx src/server.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "migrate:up": "node-pg-migrate up",
     "migrate:down": "node-pg-migrate down"

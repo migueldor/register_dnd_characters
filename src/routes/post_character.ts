@@ -1,5 +1,10 @@
 import { Router, type Request } from "express";
 import { pool } from "../db/pool.js";
+import { characterSelectQuery } from "../db/character-select.js";
+import { replaceCharacterProficiencies } from "../db/character-proficiencies.js";
+import { replaceCharacterInventory } from "../db/character-inventory.js";
+import { replaceCharacterStoryCollections } from "../db/character-story.js";
+import { replaceCharacterSpellcastingCollections } from "../db/character-spellcasting.js";
 import { toCharacter, type CharacterRow } from "../mappers/character.js";
 import { createCharacterSchema } from "../schemas/character.js";
 
@@ -20,8 +25,11 @@ router.post(
 
     const body = parsed.data;
 
+    const client = await pool.connect();
+
     try {
-      const result = await pool.query<CharacterRow>(
+      await client.query("BEGIN");
+      const insertResult = await client.query<{ id: string }>(
         `INSERT INTO characters (
            name,
            species,
@@ -43,46 +51,33 @@ router.post(
            heroic_inspiration,
            size,
            speed,
+           copper_pieces,
+           silver_pieces,
+           electrum_pieces,
+           gold_pieces,
+           platinum_pieces,
            strength,
            dexterity,
            constitution,
            intelligence,
            wisdom,
-           charisma
+           charisma,
+           appearance,
+           backstory,
+           personality_traits,
+           ideals,
+           bonds,
+           flaws,
+           spellcasting_ability,
+           ruleset
          )
          VALUES (
            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
-           $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26
+           $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25,
+           $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38,
+           $39
          )
-         RETURNING
-           id,
-           name,
-           species,
-           character_class AS "characterClass",
-           level,
-           background,
-           subclass,
-           experience_points AS "experiencePoints",
-           alignment,
-           armor_class AS "armorClass",
-           shield,
-           current_hit_points AS "currentHitPoints",
-           maximum_hit_points AS "maximumHitPoints",
-           temporary_hit_points AS "temporaryHitPoints",
-           hit_die_type AS "hitDieType",
-           hit_dice_spent AS "hitDiceSpent",
-           death_save_successes AS "deathSaveSuccesses",
-           death_save_failures AS "deathSaveFailures",
-           heroic_inspiration AS "heroicInspiration",
-           size,
-           speed,
-           created_at AS "createdAt",
-           strength,
-           dexterity,
-           constitution,
-           intelligence,
-           wisdom,
-           charisma`,
+         RETURNING id`,
         [
           body.name,
           body.species,
@@ -104,23 +99,54 @@ router.post(
           body.heroicInspiration,
           body.size ?? null,
           body.speed ?? null,
+          body.copperPieces,
+          body.silverPieces,
+          body.electrumPieces,
+          body.goldPieces,
+          body.platinumPieces,
           body.strength,
           body.dexterity,
           body.constitution,
           body.intelligence,
           body.wisdom,
           body.charisma,
+          body.appearance ?? null,
+          body.backstory ?? null,
+          body.personalityTraits ?? null,
+          body.ideals ?? null,
+          body.bonds ?? null,
+          body.flaws ?? null,
+          body.spellcastingAbility ?? null,
+          body.ruleset,
         ],
       );
 
-      const row = result.rows[0];
+      const insertedCharacter = insertResult.rows[0];
 
-      if (!row) {
+      if (!insertedCharacter) {
         throw new Error("Insert did not return a character.");
       }
 
+      await replaceCharacterProficiencies(client, insertedCharacter.id, body);
+      await replaceCharacterInventory(client, insertedCharacter.id, body);
+      await replaceCharacterStoryCollections(client, insertedCharacter.id, body);
+      await replaceCharacterSpellcastingCollections(client, insertedCharacter.id, body);
+
+      const result = await client.query<CharacterRow>(
+        `${characterSelectQuery} WHERE c.id = $1`,
+        [insertedCharacter.id],
+      );
+      const row = result.rows[0];
+
+      if (!row) {
+        throw new Error("Could not load the created character.");
+      }
+
+      await client.query("COMMIT");
       res.status(201).json(toCharacter(row));
     } catch (error) {
+      await client.query("ROLLBACK");
+
       if (
         typeof error === "object" &&
         error !== null &&
@@ -135,6 +161,8 @@ router.post(
 
       console.error("Failed to create character:", error);
       res.status(500).json({ error: "Failed to create character" });
+    } finally {
+      client.release();
     }
   },
 );

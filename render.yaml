@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: dnd-character-registry
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm ci --prefix client && npm run build --prefix client
+    startCommand: npm run migrate:up && npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: DATABASE_URL
+        sync: false

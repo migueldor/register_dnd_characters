@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEventHandler } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import CharacterForm from "../features/characters/CharacterForm.js";
+import { useT } from "../i18n.js";
 import {
   characterFormToPayload,
   characterToForm,
@@ -9,6 +10,7 @@ import {
 } from "../features/characters/types.js";
 
 export default function EditCharacterPage() {
+  const t = useT();
   const { id } = useParams();
   const navigate = useNavigate();
   const [form, setForm] = useState<CharacterFormValues | null>(null);
@@ -18,7 +20,7 @@ export default function EditCharacterPage() {
   useEffect(() => {
     async function loadCharacter() {
       if (!id) {
-        setError("Character ID is missing.");
+        setError(t("Falta el ID del personaje."));
         setLoading(false);
         return;
       }
@@ -27,20 +29,20 @@ export default function EditCharacterPage() {
         const response = await fetch(`/characters/${id}`);
 
         if (!response.ok) {
-          throw new Error("Could not load this character.");
+          throw new Error(t("No se pudo cargar este personaje."));
         }
 
         const character: Character = await response.json();
         setForm(characterToForm(character));
       } catch (error) {
-        setError(error instanceof Error ? error.message : "Something went wrong.");
+        setError(error instanceof Error ? t(error.message) : t("Algo salió mal."));
       } finally {
         setLoading(false);
       }
     }
 
     void loadCharacter();
-  }, [id]);
+  }, [id, t]);
 
   function updateFormField<Field extends keyof CharacterFormValues>(
     field: Field,
@@ -54,7 +56,7 @@ export default function EditCharacterPage() {
     setError("");
 
     if (!id || !form) {
-      setError("Character could not be loaded.");
+      setError(t("No se pudo cargar el personaje."));
       return;
     }
 
@@ -66,12 +68,12 @@ export default function EditCharacterPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Could not save changes. Check the values and try again.");
+        throw new Error(t("No se pudieron guardar los cambios. Revisa los valores e inténtalo de nuevo."));
       }
 
       navigate(`/character/${id}`);
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Something went wrong.");
+      setError(error instanceof Error ? t(error.message) : t("Algo salió mal."));
     }
   };
 
@@ -79,24 +81,24 @@ export default function EditCharacterPage() {
     <main className="page">
       <header className="page-title-row">
         <div>
-          <Link className="back-link" to={id ? `/character/${id}` : "/character-list"}>← Back to character</Link>
-          <p className="eyebrow">Character sheet</p>
-          <h1>Edit character</h1>
+          <Link className="back-link" to={id ? `/character/${id}` : "/character-list"}>{t("← Volver al personaje")}</Link>
+          <p className="eyebrow">{t("Hoja de personaje")}</p>
+          <h1>{t("Editar personaje")}</h1>
         </div>
       </header>
 
       {error && <p className="error" role="alert">{error}</p>}
       {loading ? (
-        <section className="panel"><p>Loading character…</p></section>
+        <section className="panel"><p>{t("Cargando personaje…")}</p></section>
       ) : form ? (
         <CharacterForm
           form={form}
           onChange={updateFormField}
           onSubmit={handleUpdate}
-          submitLabel="Save changes"
+          submitLabel={t("Guardar cambios")}
         />
       ) : (
-        <section className="panel"><p>Character details aren’t available.</p></section>
+        <section className="panel"><p>{t("Los datos del personaje no están disponibles.")}</p></section>
       )}
     </main>
   );

@@ -1,5 +1,10 @@
 import { Router, type Request } from "express";
 import { pool } from "../db/pool.js";
+import { characterSelectQuery } from "../db/character-select.js";
+import { replaceCharacterProficiencies } from "../db/character-proficiencies.js";
+import { replaceCharacterInventory } from "../db/character-inventory.js";
+import { replaceCharacterStoryCollections } from "../db/character-story.js";
+import { replaceCharacterSpellcastingCollections } from "../db/character-spellcasting.js";
 import { toCharacter, type CharacterRow } from "../mappers/character.js";
 import {
   characterIdSchema,
@@ -34,8 +39,11 @@ router.patch(
     const id = parsedId.data;
     const body = parsedBody.data;
 
+    const client = await pool.connect();
+
     try {
-      const result = await pool.query<CharacterRow>(
+      await client.query("BEGIN");
+      const updateResult = await client.query<{ id: string; ruleset: "2014" | "2024" }>(
         `UPDATE characters
          SET
            name = COALESCE($1, name),
@@ -63,37 +71,22 @@ router.patch(
            death_save_failures = COALESCE($30, death_save_failures),
            heroic_inspiration = COALESCE($31, heroic_inspiration),
            size = CASE WHEN $32 THEN $33::text ELSE size END,
-           speed = CASE WHEN $34 THEN $35::integer ELSE speed END
-         WHERE id = $36
-         RETURNING
-           id,
-           name,
-           species,
-           character_class AS "characterClass",
-           level,
-           background,
-           subclass,
-           experience_points AS "experiencePoints",
-           alignment,
-           armor_class AS "armorClass",
-           shield,
-           current_hit_points AS "currentHitPoints",
-           maximum_hit_points AS "maximumHitPoints",
-           temporary_hit_points AS "temporaryHitPoints",
-           hit_die_type AS "hitDieType",
-           hit_dice_spent AS "hitDiceSpent",
-           death_save_successes AS "deathSaveSuccesses",
-           death_save_failures AS "deathSaveFailures",
-           heroic_inspiration AS "heroicInspiration",
-           size,
-           speed,
-           created_at AS "createdAt",
-           strength,
-           dexterity,
-           constitution,
-           intelligence,
-           wisdom,
-           charisma`,
+           speed = CASE WHEN $34 THEN $35::integer ELSE speed END,
+           copper_pieces = COALESCE($36, copper_pieces),
+           silver_pieces = COALESCE($37, silver_pieces),
+           electrum_pieces = COALESCE($38, electrum_pieces),
+           gold_pieces = COALESCE($39, gold_pieces),
+           platinum_pieces = COALESCE($40, platinum_pieces),
+           appearance = CASE WHEN $41 THEN $42::text ELSE appearance END,
+           backstory = CASE WHEN $43 THEN $44::text ELSE backstory END,
+           personality_traits = CASE WHEN $45 THEN $46::text ELSE personality_traits END,
+           ideals = CASE WHEN $47 THEN $48::text ELSE ideals END,
+           bonds = CASE WHEN $49 THEN $50::text ELSE bonds END,
+           flaws = CASE WHEN $51 THEN $52::text ELSE flaws END,
+           spellcasting_ability = CASE WHEN $53 THEN $54::text ELSE spellcasting_ability END,
+           ruleset = COALESCE($55, ruleset)
+         WHERE id = $56
+         RETURNING id, ruleset`,
         [
           body.name ?? null,
           body.species ?? null,
@@ -130,19 +123,71 @@ router.patch(
           body.size ?? null,
           Object.hasOwn(body, "speed"),
           body.speed ?? null,
+          body.copperPieces ?? null,
+          body.silverPieces ?? null,
+          body.electrumPieces ?? null,
+          body.goldPieces ?? null,
+          body.platinumPieces ?? null,
+          Object.hasOwn(body, "appearance"),
+          body.appearance ?? null,
+          Object.hasOwn(body, "backstory"),
+          body.backstory ?? null,
+          Object.hasOwn(body, "personalityTraits"),
+          body.personalityTraits ?? null,
+          Object.hasOwn(body, "ideals"),
+          body.ideals ?? null,
+          Object.hasOwn(body, "bonds"),
+          body.bonds ?? null,
+          Object.hasOwn(body, "flaws"),
+          body.flaws ?? null,
+          Object.hasOwn(body, "spellcastingAbility"),
+          body.spellcastingAbility ?? null,
+          body.ruleset ?? null,
           id,
         ],
       );
 
-      const row = result.rows[0];
+      const updatedCharacter = updateResult.rows[0];
 
-      if (!row) {
+      if (!updatedCharacter) {
+        await client.query("ROLLBACK");
         res.status(404).json({ error: "Character not found." });
         return;
       }
 
+      await replaceCharacterProficiencies(client, id, body);
+      await replaceCharacterInventory(client, id, body);
+      if (updatedCharacter.ruleset === "2014") {
+        if (body.attacks?.some((attack) => attack.mastery)) {
+          await client.query("ROLLBACK");
+          res.status(400).json({
+            error: "Weapon mastery is only available with the 2024 ruleset.",
+          });
+          return;
+        }
+        await client.query(
+          "UPDATE character_attacks SET mastery = NULL WHERE character_id = $1",
+          [id],
+        );
+      }
+      await replaceCharacterStoryCollections(client, id, body);
+      await replaceCharacterSpellcastingCollections(client, id, body);
+
+      const result = await client.query<CharacterRow>(
+        `${characterSelectQuery} WHERE c.id = $1`,
+        [id],
+      );
+      const row = result.rows[0];
+
+      if (!row) {
+        throw new Error("Could not load the updated character.");
+      }
+
+      await client.query("COMMIT");
       res.json(toCharacter(row));
     } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+
       if (
         typeof error === "object" &&
         error !== null &&
@@ -157,6 +202,8 @@ router.patch(
 
       console.error("Failed to update character:", error);
       res.status(500).json({ error: "Failed to update character" });
+    } finally {
+      client.release();
     }
   },
 );

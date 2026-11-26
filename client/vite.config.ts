@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/characters": "http://localhost:3000",
+      "/catalog": "http://localhost:3000",
     },
   },
 });
